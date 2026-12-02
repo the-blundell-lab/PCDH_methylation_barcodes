@@ -1,0 +1,258 @@
+# =============================================================================
+# .gitignore for a research / manuscript repository
+# Covers: Python, R, Jupyter, MATLAB, LaTeX, OS/editor files, secrets, data
+# Delete the sections you don't need.
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# Secrets and credentials (never commit these)
+# -----------------------------------------------------------------------------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+secrets.*
+credentials.*
+.netrc
+
+# -----------------------------------------------------------------------------
+# Data
+# Large or restricted data should live in Zenodo/Figshare/etc., not Git.
+# The negation rules keep folder structure and READMEs tracked.
+# -----------------------------------------------------------------------------
+data/raw/*
+data/processed/*
+data/interim/*
+!data/README.md
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+!data/interim/.gitkeep
+
+# Common bulky data formats (remove any line you do want tracked)
+*.h5
+*.hdf5
+*.nc
+*.npy
+*.npz
+*.pkl
+*.pickle
+*.parquet
+*.feather
+*.rds
+*.RData
+*.rda
+*.mat
+*.sav
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.7z
+*.bam
+*.bai
+*.fastq
+*.fastq.gz
+*.fq.gz
+*.vcf.gz
+*.sqlite
+*.db
+
+# -----------------------------------------------------------------------------
+# Model checkpoints and large outputs
+# -----------------------------------------------------------------------------
+checkpoints/
+models/*.pt
+models/*.pth
+models/*.ckpt
+models/*.onnx
+*.pt
+*.pth
+*.ckpt
+wandb/
+mlruns/
+runs/
+lightning_logs/
+tensorboard/
+outputs/
+logs/
+*.log
+
+# -----------------------------------------------------------------------------
+# Python
+# -----------------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+dist/
+develop-eggs/
+eggs/
+.eggs/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+.conda/
+
+# Testing / tooling caches
+.pytest_cache/
+.tox/
+.nox/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+.hypothesis/
+.mypy_cache/
+.ruff_cache/
+.dmypy.json
+.pytype/
+
+# -----------------------------------------------------------------------------
+# Jupyter
+# -----------------------------------------------------------------------------
+.ipynb_checkpoints/
+*/.ipynb_checkpoints/
+.jupyter/
+# Uncomment to avoid committing notebook outputs via nbstripout instead:
+# *.ipynb
+
+# -----------------------------------------------------------------------------
+# R / RStudio
+# -----------------------------------------------------------------------------
+.Rhistory
+.Rapp.history
+.RData
+.Ruserdata
+.Rproj.user/
+*.Rproj.user
+.httr-oauth
+rsconnect/
+renv/library/
+renv/local/
+renv/cellar/
+renv/lock/
+renv/python/
+renv/staging/
+# Keep renv.lock tracked for reproducibility (do NOT ignore it)
+
+# R Markdown / knitr intermediates
+*_cache/
+*_files/
+/*.knit.md
+/*.utf8.md
+
+# -----------------------------------------------------------------------------
+# MATLAB
+# -----------------------------------------------------------------------------
+*.asv
+*.m~
+*.mex*
+slprj/
+octave-workspace
+
+# -----------------------------------------------------------------------------
+# Julia
+# -----------------------------------------------------------------------------
+*.jl.cov
+*.jl.*.cov
+*.jl.mem
+# Keep Manifest.toml tracked if you want exact reproducibility
+
+# -----------------------------------------------------------------------------
+# LaTeX build artifacts
+# -----------------------------------------------------------------------------
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.lof
+*.lot
+*.nav
+*.out
+*.snm
+*.synctex.gz
+*.toc
+*.vrb
+*.xdv
+*.run.xml
+*-blx.bib
+latex.out/
+
+# -----------------------------------------------------------------------------
+# Workflow managers and containers
+# -----------------------------------------------------------------------------
+.snakemake/
+.nextflow/
+.nextflow.log*
+work/
+.Rproj.user/
+*.sif
+
+# -----------------------------------------------------------------------------
+# Operating system files
+# -----------------------------------------------------------------------------
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*~
+.directory
+
+# -----------------------------------------------------------------------------
+# Editors and IDEs
+# -----------------------------------------------------------------------------
+.vscode/
+!.vscode/settings.json.example
+.idea/
+*.iml
+*.swp
+*.swo
+.project
+.pydevproject
+.settings/
+*.sublime-project
+*.sublime-workspace
+.Rproj.user
+
+# -----------------------------------------------------------------------------
+# Temporary and scratch files
+# -----------------------------------------------------------------------------
+tmp/
+temp/
+scratch/
+*.tmp
+*.bak
+*.orig
+*.rej
+
+# -----------------------------------------------------------------------------
+# Manuscript results
+# Figures/tables that appear in the paper are usually worth tracking.
+# Uncomment to ignore regenerable outputs and keep only final ones.
+# -----------------------------------------------------------------------------
+# results/figures/*
+# !results/figures/fig*.pdf
+# !results/figures/fig*.png
