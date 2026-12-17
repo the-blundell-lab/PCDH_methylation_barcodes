@@ -1,0 +1,19 @@
+#!/bin/bash
+
+#BSUB -o /lustre/scratch125/cellgen/behjati/bw18/platinum_blood/logs/bootstrap_pcdh_%J.out
+#BSUB -e /lustre/scratch125/cellgen/behjati/bw18/platinum_blood/logs/bootstrap_pcdh_%J.err
+#BSUB -n 2
+#BSUB -M 4000
+#BSUB -R 'select[mem>4000] rusage[mem=4000]'
+#BSUB -q normal
+#BSUB -G team274
+
+source /software/cellgen/team274/miniconda3/envs/emseq_bw18/bin/activate
+
+SCRIPT_PATH=/nfs/users/nfs_b/bw18/platinum_blood/scripts/xx_bootstrap_pcdh_tree.py
+
+python3 "$SCRIPT_PATH"
+
+# to run:
+# cd /nfs/users/nfs_b/bw18/platinum_blood/scripts
+# bsub < xx_bootstrap_pcdh_tree.bsub

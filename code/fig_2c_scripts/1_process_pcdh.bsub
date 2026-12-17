@@ -1,0 +1,23 @@
+#BSUB -o /lustre/scratch125/cellgen/behjati/bw18/platinum_blood/logs/process_pcdh_%J_%I.out
+#BSUB -e /lustre/scratch125/cellgen/behjati/bw18/platinum_blood/logs/process_pcdh_%J_%I.err
+#BSUB -n 6
+#BSUB -M 600
+#BSUB -R 'select[mem>600] rusage[mem=600]'
+#BSUB -q normal
+#BSUB -G team274
+#BSUB -J "myjob[1-145]%100" 
+
+source /software/cellgen/team274/miniconda3/envs/scrna_bw18/bin/activate
+
+SCRIPT_PATH=/nfs/users/nfs_b/bw18/platinum_blood/scripts/1_process_pcdh.py
+ 
+JOBS_FILE=/lustre/scratch125/cellgen/behjati/bw18/platinum_blood/files/samples_wgs_emseq_pre_ndiff.txt
+LINE=$(sed -n "${LSB_JOBINDEX}p" $JOBS_FILE)
+SAMPLE=$(echo "$LINE" | awk '{print $1}')
+echo "$SAMPLE"
+
+python3 "$SCRIPT_PATH" "$SAMPLE"
+
+# to run:
+# cd /nfs/users/nfs_b/bw18/platinum_blood/scripts
+# bsub < 1_process_pcdh.bsub

@@ -1,0 +1,26 @@
+#!/bin/bash
+
+#BSUB -o /lustre/scratch125/cellgen/behjati/bw18/platinum_blood/logs/simulate_sub_nr_%J_%I.out
+#BSUB -e /lustre/scratch125/cellgen/behjati/bw18/platinum_blood/logs/simulate_sub_nr_%J_%I.err
+#BSUB -n 8
+#BSUB -M 4000
+#BSUB -R 'select[mem>4000] rusage[mem=4000]'
+#BSUB -q normal
+#BSUB -G team274
+#BSUB -J "myjob[1-29]%25" 
+
+source /software/cellgen/team274/miniconda3/envs/emseq_bw18/bin/activate
+
+SCRIPT_PATH=/nfs/users/nfs_b/bw18/platinum_blood/scripts/7_pcdh_subset_nr_cpgs.py
+ 
+JOBS_FILE="/lustre/scratch125/cellgen/behjati/bw18/platinum_blood/files/simulations_subsets_cpgs.tsv"
+LINE=$(sed -n "${LSB_JOBINDEX}p" $JOBS_FILE)
+NR_CPGS=$(echo "$LINE" | awk '{print $1}') 
+
+echo "Simulation subsetting to # contiguous CpGs: $NR_CPGS"
+
+python3 "$SCRIPT_PATH" "$NR_CPGS"
+
+# to run:
+# cd /nfs/users/nfs_b/bw18/platinum_blood/scripts
+# bsub < 7_pcdh_subset_nr_cpgs.bsub
