@@ -35,8 +35,7 @@ data/interim/*
 *.hdf5
 *.nc
 *.npy
-*.npz
-*.pkl
+*.np
 *.pickle
 *.parquet
 *.feather

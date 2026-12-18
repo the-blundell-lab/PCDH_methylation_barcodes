@@ -1252,7 +1252,7 @@ import glob
 import numpy as np
 import pandas as pd
 
-def prepare_PCDH_bootstrap_data(sample_name, regions=None, start_position=None, stop_position=None, 
+def prepare_PCDH_bootstrap_data(regions=None, start_position=None, stop_position=None, 
                                 newick_string=None, to_correct_beta=True):
     """
     Reads files, parses tree labels, filters data, and consolidates all colonies
@@ -1277,7 +1277,7 @@ def prepare_PCDH_bootstrap_data(sample_name, regions=None, start_position=None, 
 
     # 2. Gather all matching .cov files across directories
     cov_files_all = []
-    cov_dir = f"/Users/samhackett/building_trees/sanger_cov_files/{sample_name}_merged"
+    cov_dir = f"../data/endometrium_gland_cov_files"
     cov_files_all.extend(sorted(glob.glob(os.path.join(cov_dir, "*.cov"))))
 
     # 3. Filter files based on tree labels
@@ -1735,7 +1735,7 @@ def plot_tanglegram(
 
 from Bio import Phylo
 
-def get_sample_PCDH_tree_bootstrap(sample_name, start_position, stop_position, newick_string=None,
+def get_sample_PCDH_tree_bootstrap( start_position, stop_position, newick_string=None,
                                    beta_filter=False, to_correct_beta=True, n_sites=1000):
     if to_correct_beta and beta_filter:
         raise ValueError("Error - can't use beta filter AND correct beta")
@@ -1745,99 +1745,95 @@ def get_sample_PCDH_tree_bootstrap(sample_name, start_position, stop_position, n
     if newick_string is not None:
         tree = Phylo.read(StringIO(newick_string), "newick")
         tree_labels = {str(leaf.name) for leaf in tree.get_terminals()}
+    cov_dir = "../data/endometrium_gland_cov_files"
+    file_pattern = os.path.join(cov_dir, "*.cov")
+    all_cov_files = sorted(glob.glob(file_pattern))
 
-    for individual_id in os.listdir("/Users/samhackett/building_trees/sanger_cov_files"):
-        if not sample_name in individual_id:
-            continue
-        cov_dir = f"/Users/samhackett/building_trees/sanger_cov_files/{individual_id}_merged"
-        file_pattern = os.path.join(cov_dir, "*.cov")
-        all_cov_files = sorted(glob.glob(file_pattern))
+    # NEW: keep only files whose colony_id is in the newick tree
+    cov_files = []
+    colony_labels = []
+    for f in all_cov_files:
+        colony_id = os.path.basename(f).split("_")[1].split(".")[0][4:]
+        if tree_labels is None or colony_id in tree_labels:
+            cov_files.append(f)
+            colony_labels.append(colony_id)
 
-        # NEW: keep only files whose colony_id is in the newick tree
-        cov_files = []
-        colony_labels = []
-        for f in all_cov_files:
-            colony_id = os.path.basename(f).split("_")[1].split(".")[0][4:]
-            if tree_labels is None or colony_id in tree_labels:
-                cov_files.append(f)
-                colony_labels.append(colony_id)
+    # NEW: need at least 2 colonies to build a tree
+    if len(cov_files) < 2:
+        return [], []
 
-        # NEW: need at least 2 colonies to build a tree
-        if len(cov_files) < 2:
-            return [], []
+    num_files = len(cov_files)
+    file_names = [os.path.basename(f) for f in cov_files]
 
-        num_files = len(cov_files)
-        file_names = [os.path.basename(f) for f in cov_files]
+    # Step 1: Load and filter each file beforehand to save time
+    processed_data = {}
+    all_sites_set = set()
 
-        # Step 1: Load and filter each file beforehand to save time
-        processed_data = {}
-        all_sites_set = set()
+    for filepath in cov_files:
+        name = os.path.basename(filepath)
+        # (colony_labels is now built above, so the append is removed here)
+        df = pd.read_csv(filepath, sep="\t")
 
-        for filepath in cov_files:
-            name = os.path.basename(filepath)
-            # (colony_labels is now built above, so the append is removed here)
-            df = pd.read_csv(filepath, sep="\t")
+        df_filtered = df[df["total_cov"] >= 5]
+        df_filtered = df_filtered[df_filtered["pos_start"].between(start_position, stop_position)].copy()
 
-            df_filtered = df[df["total_cov"] >= 5]
-            df_filtered = df_filtered[df_filtered["pos_start"].between(start_position, stop_position)].copy()
+        df_filtered["corrected_beta"] = [correct_beta(b) for b in df_filtered["beta"]]
 
-            df_filtered["corrected_beta"] = [correct_beta(b) for b in df_filtered["beta"]]
+        if beta_filter:
+            df_filtered = df_filtered[
+                (df_filtered["beta"].between(0, 10)) |
+                (df_filtered["beta"].between(45, 55)) |
+                (df_filtered["beta"].between(90, 100))
+            ]
 
-            if beta_filter:
-                df_filtered = df_filtered[
-                    (df_filtered["beta"].between(0, 10)) |
-                    (df_filtered["beta"].between(45, 55)) |
-                    (df_filtered["beta"].between(90, 100))
-                ]
+        if to_correct_beta:
+            series = df_filtered.set_index("pos_start")["corrected_beta"]
+        else:
+            series = df_filtered.set_index("pos_start")["beta"]
 
-            if to_correct_beta:
-                series = df_filtered.set_index("pos_start")["corrected_beta"]
+        processed_data[name] = series
+        all_sites_set.update(series.index)
+
+    # Step 2: Sample n_sites randomly (with replacement) from all available sites
+    all_sites_list = list(all_sites_set)
+    if len(all_sites_list) == 0:
+        return [], []
+
+    sampled_site_indices = np.random.choice(len(all_sites_list), size=n_sites, replace=True)
+    sampled_sites = [all_sites_list[i] for i in sampled_site_indices]
+
+    # Step 3: Initialize the matrix
+    matrix = np.zeros((num_files, num_files))
+
+    # Step 4: Pairwise average absolute differences using sampled sites
+    for i in range(num_files):
+        for j in range(i + 1, num_files):
+            vals_i = processed_data[file_names[i]].reindex(sampled_sites)
+            vals_j = processed_data[file_names[j]].reindex(sampled_sites)
+
+            combined = pd.concat([vals_i, vals_j], axis=1).dropna()
+
+            if not combined.empty:
+                avg_diff = np.abs(combined.iloc[:, 0] - combined.iloc[:, 1]).mean()
+                matrix[i, j] = avg_diff
+                matrix[j, i] = avg_diff
             else:
-                series = df_filtered.set_index("pos_start")["beta"]
+                matrix[i, j] = np.nan
+                matrix[j, i] = np.nan
 
-            processed_data[name] = series
-            all_sites_set.update(series.index)
+    if np.isnan(matrix).any():
+        return [], []
 
-        # Step 2: Sample n_sites randomly (with replacement) from all available sites
-        all_sites_list = list(all_sites_set)
-        if len(all_sites_list) == 0:
-            return [], []
+    # Step 5: Build tree from distance matrix
+    condensed_matrix = squareform(matrix)
+    Z = linkage(condensed_matrix, method='average')
 
-        sampled_site_indices = np.random.choice(len(all_sites_list), size=n_sites, replace=True)
-        sampled_sites = [all_sites_list[i] for i in sampled_site_indices]
+    return Z, colony_labels
 
-        # Step 3: Initialize the matrix
-        matrix = np.zeros((num_files, num_files))
-
-        # Step 4: Pairwise average absolute differences using sampled sites
-        for i in range(num_files):
-            for j in range(i + 1, num_files):
-                vals_i = processed_data[file_names[i]].reindex(sampled_sites)
-                vals_j = processed_data[file_names[j]].reindex(sampled_sites)
-
-                combined = pd.concat([vals_i, vals_j], axis=1).dropna()
-
-                if not combined.empty:
-                    avg_diff = np.abs(combined.iloc[:, 0] - combined.iloc[:, 1]).mean()
-                    matrix[i, j] = avg_diff
-                    matrix[j, i] = avg_diff
-                else:
-                    matrix[i, j] = np.nan
-                    matrix[j, i] = np.nan
-
-        if np.isnan(matrix).any():
-            return [], []
-
-        # Step 5: Build tree from distance matrix
-        condensed_matrix = squareform(matrix)
-        Z = linkage(condensed_matrix, method='average')
-
-        return Z, colony_labels
-
-def get_all_sites(sample_name,beta_filter = False,to_correct_beta=True,):
+def get_all_sites(beta_filter = False,to_correct_beta=True,):
     if to_correct_beta and beta_filter:
         raise ValueError("Error - can't use beta filter AND correct beta")
-    cov_dir = f"/Users/samhackett/building_trees/sanger_cov_files/{sample_name}_merged"
+    cov_dir = f"../data/endometrium_gland_cov_files"
     print(cov_dir)
     file_pattern = os.path.join(cov_dir, "*.cov")
     cov_files = sorted(glob.glob(file_pattern))
@@ -1892,7 +1888,7 @@ import pandas as pd
 from scipy.cluster.hierarchy import linkage
 from scipy.spatial.distance import squareform
 
-COV_ROOT = "/Users/samhackett/building_trees/sanger_cov_files"
+COV_ROOT = "../data/endometrium_gland_cov_files"
 LEAF_PATTERN = r'(?<=\(|\,)\s*([^\(\),\:\;\s]+)\s*(?=\:|\,|\)|\;)'
 
 
@@ -1913,18 +1909,15 @@ def colony_id_from_path(filepath):
     return name.split("_")[1].split(".")[0][4:]
 
 
-def find_cov_files(sample_name, allowed_ids=None, cov_root=COV_ROOT):
+def find_cov_files(allowed_ids=None):
     """
     Find all .cov files for individuals whose ID contains `sample_name`.
     If `allowed_ids` is given, keep only files whose colony ID is in it.
     Returns a list of file paths.
     """
     cov_files = []
-    for individual_id in os.listdir(cov_root):
-        if sample_name not in individual_id:
-            continue
-        cov_dir = os.path.join(cov_root, f"{individual_id}_merged")
-        cov_files.extend(sorted(glob.glob(os.path.join(cov_dir, "*.cov"))))
+    cov_dir = "../data/endometrium_gland_cov_files"
+    cov_files.extend(sorted(glob.glob(os.path.join(cov_dir, "*.cov"))))
 
     if allowed_ids is not None:
         cov_files = [f for f in cov_files if colony_id_from_path(f) in allowed_ids]
@@ -2044,7 +2037,7 @@ def get_sample_PCDH_tree(sample_name, start_position, stop_position,
 
     allowed_ids = parse_newick_leaf_ids(newick_string) if newick_string is not None else None
 
-    cov_files = find_cov_files(sample_name, allowed_ids)
+    cov_files = find_cov_files(allowed_ids)
     if len(cov_files) < 2:
         return [], [], 0.0  # not enough files to build a tree
 
@@ -2124,7 +2117,7 @@ def get_sample_PCDH_tree_with_errors(sample_name, start_position, stop_position,
     beta_filter = False
     allowed_ids = parse_newick_leaf_ids(newick_string) if newick_string is not None else None
 
-    cov_files = find_cov_files(sample_name, allowed_ids)
+    cov_files = find_cov_files(allowed_ids)
     if len(cov_files) < 2:
         return [], [], 0.0  # not enough files to build a tree
 
@@ -2152,10 +2145,10 @@ def get_processed_data(sample_name, start_position, stop_position, newick_string
 
     # 2. Gather all matching .cov files across directories
     cov_files_all = []
-    for individual_id in os.listdir("/Users/samhackett/building_trees/sanger_cov_files"):
+    for individual_id in os.listdir("../data/endometrium_gland_cov_files"):
         if sample_name not in individual_id:
             continue
-        cov_dir = f"/Users/samhackett/building_trees/sanger_cov_files/{individual_id}_merged"
+        cov_dir = f"../data/endometrium_gland_cov_files"
         file_pattern = os.path.join(cov_dir, "*.cov")
         cov_files_all.extend(sorted(glob.glob(file_pattern)))
 
