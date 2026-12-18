@@ -1830,9 +1830,8 @@ def get_sample_PCDH_tree_bootstrap( start_position, stop_position, newick_string
 
     return Z, colony_labels
 
-def get_all_sites(beta_filter = False,to_correct_beta=True,):
-    if to_correct_beta and beta_filter:
-        raise ValueError("Error - can't use beta filter AND correct beta")
+def get_all_sites():
+    to_correct_beta = True
     cov_dir = f"../data/endometrium_gland_cov_files"
     print(cov_dir)
     file_pattern = os.path.join(cov_dir, "*.cov")
