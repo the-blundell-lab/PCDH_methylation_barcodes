@@ -19,11 +19,11 @@ import re
 
 # --- Directories --- 
 
-DATA_DIR=Path("/lustre/scratch125/cellgen/behjati/bw18/pcdh/out")
-RES_DIR=Path("/lustre/scratch125/cellgen/behjati/bw18/pcdh/screen_nrs")
-FILES_DIR=Path("/lustre/scratch125/cellgen/behjati/bw18/platinum_blood/pcdh/files")
-OUT_DIR=Path("/lustre/scratch125/cellgen/behjati/bw18/pcdh/screen_nrs/scores")
-TREE_DIR = Path("/lustre/scratch125/cellgen/behjati/bw18/platinum_blood/trees/")
+FILES_DIR=Path("../../data/files_for_blood_phylogeny/other")
+DATA_DIR=Path("../../data/files_for_blood_phylogeny/pcdh")
+RES_DIR=Path("../../data/files_for_blood_phylogeny/pcdh")
+TREE_DIR = Path("../..//data/files_for_blood_phylogeny/trees")
+OUT_DIR = Path("../../data/files_for_blood_phylogeny/sim_nr_cpgs/scores")
 
 # --- Import phased CpG matrix --- 
 
@@ -43,7 +43,7 @@ print("Numbers of samples with both WGS + EMseq:", len(samples)) # 145
 
 # --- Import tree: WGS (optimized) --- 
 
-tree_wgs = Phylo.read(TREE_DIR / "tree_pre_branch_lengths_optimized.nwk", "newick")
+tree_wgs = Phylo.read(TREE_DIR / "wgs_tree_pre_branch_lenghts_optimized.nwk", "newick")
 phylo_order = [term.name for term in tree_wgs.get_terminals()] # order of samples as on tree
 phylo_order = [x for x in phylo_order if x in samples]
 
@@ -78,14 +78,14 @@ def score_subset(df_sub, n_cpgs, i):
 
         for k in range(10, 100, 10):
 
-            mean_q1, median_q1 = calculate_tree_q1(tree_pcdh, clusters_wgs, k)
+            prop_perfect,mean_q1, median_q1 = calculate_tree_q1(tree_pcdh, clusters_wgs, k)
             mean_q2, median_q2 = calculate_tree_q2(tree_pcdh, clusters_wgs, k)
 
-            row = mean_q1, median_q1, mean_q2, median_q2, k, n_cpgs
+            row = mean_q1, median_q1, mean_q2, median_q2, k, n_cpgs,prop_perfect
             rows.append(row)
 
         rows = pd.DataFrame(rows)
-        rows.columns = ["mean_q1", "median_q1", "mean_q2", "median_q2", "k", "n_cpgs"]
+        rows.columns = ["mean_q1", "median_q1", "mean_q2", "median_q2", "k", "n_cpgs","prop_perfect"]
 
         # save scores to file 
         rows.to_csv(OUT_DIR / f"scores_df_{n_cpgs}_{i}.tsv", sep = "\t", index = False)

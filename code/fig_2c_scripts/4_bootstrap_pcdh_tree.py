@@ -15,9 +15,8 @@ from pcdh_utils import *
 
 # --- Directories --- 
 
-FILES_DIR=Path("/lustre/scratch125/cellgen/behjati/bw18/platinum_blood/files")
-DATA_DIR=Path("/lustre/scratch125/cellgen/behjati/bw18/pcdh/out")
-RES_DIR=Path("/lustre/scratch125/cellgen/behjati/bw18/pcdh/bootstrap")
+DATA_DIR=Path("../../data/files_for_blood_phylogeny/pcdh")
+RES_DIR=Path("../../data/files_for_blood_phylogeny/pcdh/bootstrap")
 
 # --- Constants ---
 

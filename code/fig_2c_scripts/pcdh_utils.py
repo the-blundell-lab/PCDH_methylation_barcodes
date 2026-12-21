@@ -89,7 +89,7 @@ def compute_distance_mat(df):
 
         # linkage matrix with average 
         Z = linkage(D, method='average')
-        
+        #print(D)
         return D, Z
 
 def assign_clusters(Z, df):
