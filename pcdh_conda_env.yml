@@ -1,0 +1,26 @@
+name: sam
+channels:
+  - conda-forge
+  - bioconda
+  - defaults
+dependencies:
+  - python
+  - numpy=2.0
+  - matplotlib
+  - ipykernel
+  - pandas
+  - statsmodels
+  - pytorch
+  - torchvision
+  - torchtext
+  - spacy
+  - natsort
+  - pybedtools
+  - methyldackel
+  - samtools
+  - sqlite
+  - bitstring
+  - torchaudio
+  - pyvcf3
+  - awscli
+prefix: /opt/anaconda3/envs/sam
